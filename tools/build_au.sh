@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Construye un Audio Unit (aumu, un instrumento) con clap-wrapper: .clap universal → .component en target/bundled/.
 # Con --install lo copia a ~/Library/Audio/Plug-Ins/Components/ y pasa auval. Códigos: aumu AtSm Rzpd.
-# Necesita CMake; la primera vez descarga clap-wrapper y los SDK. uso: tools/build_au.sh [--install]
+# Necesita CMake; no descarga nada: ver «fuentes» más abajo. uso: tools/build_au.sh [--install]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH=/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH
@@ -9,16 +9,28 @@ command -v cmake >/dev/null || { echo "falta CMake: brew install cmake" >&2; exi
 
 CRATE=auto-sample NAME="Toma" BUNDLE_ID=com.rezpanda.auto-sample SUBTYPE=AtSm
 
-for t in aarch64-apple-darwin x86_64-apple-darwin; do
-  rustup target list --installed | grep -qx "$t" || rustup target add "$t"
+# CLAP_HECHO=1: usa el .clap que ya está en target/bundled/ (el mismo del VST3) sin recompilarlo.
+if [[ -z "${CLAP_HECHO:-}" ]]; then
+  for t in aarch64-apple-darwin x86_64-apple-darwin; do
+    rustup target list --installed | grep -qx "$t" || rustup target add "$t"
+  done
+  cargo xtask bundle-universal "$CRATE" --release
+fi
+
+# fuentes: las mismas que el VST3, más el AudioUnitSDK 1.1.0 de Apple (Apache 2.0). El parche de vst3/ no hace falta:
+# solo toca los archivos del VST3.
+sdk=$PWD/target/sdk
+for d in clap-wrapper-src clap AudioUnitSDK; do
+  [[ -d "$sdk/$d" ]] || { echo "falta $sdk/$d: tools/trae_sdk.sh" >&2; exit 1; }
 done
-cargo xtask bundle-universal "$CRATE" --release
 
 build=target/au-build
-cmake -S au -B "$build" -DCMAKE_BUILD_TYPE=Release -DAU_CLAP="$PWD/target/bundled/$NAME.clap" \
+cmake -S au -B "$build" -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_FULLY_DISCONNECTED=ON \
+  -DFETCHCONTENT_SOURCE_DIR_CLAP-WRAPPER="$sdk/clap-wrapper-src" -DCLAP_SDK_ROOT="$sdk/clap" \
+  -DAUDIOUNIT_SDK_ROOT="$sdk/AudioUnitSDK" -DAU_CLAP="$PWD/target/bundled/$NAME.clap" \
   -DAU_NAME="$NAME" -DAU_BUNDLE_ID="$BUNDLE_ID" -DAU_SUBTYPE="$SUBTYPE" >/dev/null
 # --clean-first: el .clap y el Info.plist se copian al construir; sin limpiar, un .clap nuevo no entraría.
-cmake --build "$build" --config Release --clean-first -j 8 >/dev/null
+cmake --build "$build" --config Release --clean-first -j "${JOBS:-8}" >/dev/null
 
 comp="target/bundled/$NAME.component"
 rm -rf "$comp"

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Empaqueta e instala el VST3 y el CLAP en ~/Library/Audio/Plug-Ins/. El AU, con tools/build_au.sh --install.
+# Construye (tools/build_vst3.sh) e instala el VST3 y el CLAP en ~/Library/Audio/Plug-Ins/. El AU, con tools/build_au.sh --install.
 # Para quitarlo: rm -rf ~/Library/Audio/Plug-Ins/{VST3,CLAP,Components}/"Toma".*
+# VST3_HECHO=1: instala lo que hay en target/bundled/ sin reconstruirlo.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export PATH=/opt/homebrew/opt/rustup/bin:$PATH
 NAME="Toma"
-cargo xtask bundle auto-sample --release
+[[ -n "${VST3_HECHO:-}" ]] || tools/build_vst3.sh
+tools/comprueba_bundles.sh "target/bundled/Toma.vst3" "target/bundled/Toma.clap"
 for fmt in VST3 CLAP; do
   ext=$(tr '[:upper:]' '[:lower:]' <<<"$fmt")
   dst=~/Library/Audio/Plug-Ins/$fmt

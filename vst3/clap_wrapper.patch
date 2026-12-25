@@ -1,0 +1,185 @@
+Parche común a clap-wrapper 806bba0 (MIT) para los VST3 de esta carpeta. Lo aplica tools/build_vst3.sh de cada copia.
+
+--- a/src/detail/vst3/process.cpp	2026-12-25 03:33:09
++++ b/src/detail/vst3/process.cpp	2026-12-25 03:33:09
+@@ -61,6 +61,11 @@
+       }
+     }
+     _processData.audio_inputs = _input_ports.get();
++
++    uint32_t channels = 0;
++    for (auto i = 1U; i < numInputs; ++i)
++      channels += _input_ports[i].channel_count;
++    _aux_channels.assign(channels, _silent_input.get());
+   }
+   else
+   {
+@@ -402,8 +407,26 @@
+   {
+     // setting the buffers
+     auto inbusses = _audioinputs->size();
++    auto aux = _aux_channels.data();
+     for (auto i = 0U; i < inbusses; ++i)
+     {
++      // entradas auxiliares (sidechain), como en el VST3 de nih-plug: se copian los canales que
++      // traiga el host y el resto es silencio. Sin conectar (sin canales, sin punteros o ni llega)
++      // no se deja de procesar
++      if (i > 0)
++      {
++        float **host = nullptr;
++        int32_t available = 0;
++        if (static_cast<int32_t>(i) < _vstdata->numInputs)
++        {
++          host = _vstdata->inputs[i].channelBuffers32;
++          available = host ? _vstdata->inputs[i].numChannels : 0;
++        }
++        _input_ports[i].data32 = aux;
++        for (auto c = 0U; c < _input_ports[i].channel_count; ++c, ++aux)
++          *aux = static_cast<int32_t>(c) < available && host[c] ? host[c] : _silent_input.get();
++        continue;
++      }
+       if (_vstdata->inputs[i].numChannels == (Steinberg::int32)_input_ports[i].channel_count)
+       {
+         _input_ports[i].data32 = _vstdata->inputs[i].channelBuffers32;
+--- a/src/detail/vst3/process.h	2026-12-25 03:33:09
++++ b/src/detail/vst3/process.h	2026-12-25 03:33:09
+@@ -124,6 +124,7 @@
+ 
+   std::unique_ptr<float[]> _silent_input;
+   std::unique_ptr<float[]> _silent_output;
++  std::vector<float *> _aux_channels;  // los punteros de las entradas auxiliares, seguidos
+ 
+   clap_process_t _processData = {-1, 0, &_transport, nullptr, nullptr, 0, 0, &_in_events, &_out_events};
+ 
+--- a/src/wrapasvst3.cpp	2026-12-25 03:33:09
++++ b/src/wrapasvst3.cpp	2026-12-25 03:33:09
+@@ -149,7 +149,8 @@
+ tresult PLUGIN_API ClapAsVst3::initialize(FUnknown *context)
+ {
+   auto result = super::initialize(context);
+-  context->queryInterface(Vst::IHostApplication::iid, (void **)&vst3HostApplication);
++  // hay programas que abren el plugin sin presentarse; el VST3 de nih-plug lo admitía
++  if (context) context->queryInterface(Vst::IHostApplication::iid, (void **)&vst3HostApplication);
+   if (result == kResultOk)
+   {
+     if (!_plugin)
+@@ -557,6 +558,11 @@
+   // if we have configurable-audio-ports, ask the plugin to set the requested arrangement
+   if (_plugin->_ext._configurable_audio_ports)
+   {
++    // hay que pedir todos los buses, también el sidechain: como el VST3 de nih-plug
++    if (static_cast<size_t>(numIns) != audioInputs.size() ||
++        static_cast<size_t>(numOuts) != audioOutputs.size())
++      return kResultFalse;
++
+     const auto inputCount = static_cast<size_t>(numIns);
+     const auto numPorts = inputCount + static_cast<size_t>(numOuts);
+ 
+@@ -582,6 +588,8 @@
+       request.is_input = i < inputCount;
+       const auto portIndex = request.is_input ? i : i - inputCount;
+       request.port_index = static_cast<uint32_t>(portIndex);
++      // los canales de una entrada auxiliar no se le piden al plugin: el VST3 de nih-plug no los miraba
++      if (request.is_input && portIndex > 0) continue;
+       auto arrangement = request.is_input ? inputs[portIndex] : outputs[portIndex];
+       request.channel_count = static_cast<uint32_t>(Vst::SpeakerArr::getChannelCount(arrangement));
+       request.port_type = nullptr;
+@@ -632,7 +640,12 @@
+     if (apply(requests) || (describesLayout && apply(undescribed)))
+     {
+       setupAudioBusses(_plugin->_plugin, _plugin->_ext._audioports);
+-      return super::setBusArrangements(inputs, numIns, outputs, numOuts);
++      // las entradas auxiliares (sidechain) se quedan con los canales que declara el plugin, se pida
++      // lo que se pida, como hacía el VST3 de nih-plug
++      std::vector<Vst::SpeakerArrangement> accepted(inputs, inputs + numIns);
++      for (size_t i = 1; i < accepted.size() && i < audioInputs.size(); ++i)
++        accepted[i] = static_cast<Vst::AudioBus *>(audioInputs[i].get())->getArrangement();
++      return super::setBusArrangements(accepted.data(), numIns, outputs, numOuts);
+     }
+   }
+ 
+@@ -785,9 +798,12 @@
+   // plug-in's idle. \see _mainThreadLock
+   std::lock_guard<std::recursive_mutex> mainThreadGuard(_mainThreadLock);
+   auto param = (Vst3Parameter *)this->getParameterObject(id);
++  // en UTF-8, que es lo que manda CLAP: en ASCII se perdían los signos como «·» o «−» de lo que se escribe a mano
+   Steinberg::String m(string);
+-  char inbuf[128];
+-  m.copyTo8(inbuf, 0, 128);
++  m.toMultiByte(Steinberg::kCP_Utf8);
++  char inbuf[384];
++  strncpy(inbuf, m.text8(), sizeof(inbuf) - 1);
++  inbuf[sizeof(inbuf) - 1] = 0;
+   double out = 0.;
+   if (param->isWrapperOwned())
+   {
+@@ -1231,7 +1247,13 @@
+ 
+ void ClapAsVst3::setupWrapperSpecifics(const clap_plugin_t *plugin)
+ {
++#if CLAP_WRAPPER_NO_MIDI_CC
++  // El plugin acepta notas pero no controles MIDI (nih-plug `MidiConfig::Basic`). Sin esto, el DAW ve 131 parámetros más
++  // por canal (2096) que el plugin ignora y que el VST3 de nih-plug no tenía.
++  _useIMidiMapping = false;
++#else
+   _useIMidiMapping = checkMIDIDialectSupport();
++#endif
+ 
+   _vst3specifics = (clap_plugin_as_vst3_t *)plugin->get_extension(plugin, CLAP_PLUGIN_AS_VST3);
+   if (_vst3specifics)
+@@ -1384,6 +1406,9 @@
+       parameters.addParameter(p);
+     }
+   }
++
++  // sin grupos de parámetros ni unidades MIDI no se declara la unidad raíz, como en el VST3 de nih-plug
++  if (!_useIMidiMapping && _moduleToUnit.empty()) units.clear();
+ 
+   if (_useIMidiMapping)
+   {
+--- a/src/wrapasvst3_entry.cpp	2026-12-25 03:33:09
++++ b/src/wrapasvst3_entry.cpp	2026-12-25 03:33:09
+@@ -68,6 +68,7 @@
+ #include "detail/clap/fsutil.h"
+ #include "detail/clap/preset_discovery.h"
+ #include "detail/vst3/categories.h"
++#include "detail/vst3/parameter.h"
+ #include "clap_proxy.h"
+ 
+ struct CreationContext
+@@ -184,6 +185,26 @@
+ #endif
+ }
+ 
++// CPluginFactory ensancha a UTF-16 byte a byte el nombre de PClassInfo2, y un nombre con tildes («Bajíos») llega roto
++// al host. Aquí se lee como UTF-8, que es lo que manda CLAP.
++class Utf8PluginFactory : public Steinberg::CPluginFactory
++{
++ public:
++  using Steinberg::CPluginFactory::CPluginFactory;
++  Steinberg::tresult PLUGIN_API getClassInfoUnicode(Steinberg::int32 index,
++                                                    Steinberg::PClassInfoW *info) SMTG_OVERRIDE
++  {
++    auto result = Steinberg::CPluginFactory::getClassInfoUnicode(index, info);
++    Steinberg::PClassInfo2 utf8;
++    if (result == Steinberg::kResultOk && getClassInfo2(index, &utf8) == Steinberg::kResultOk)
++    {
++      utf8_to_utf16l(utf8.name, (uint16_t *)info->name, Steinberg::PClassInfo::kNameSize);
++      utf8_to_utf16l(utf8.vendor, (uint16_t *)info->vendor, Steinberg::PClassInfo2::kVendorSize);
++    }
++    return result;
++  }
++};
++
+ IPluginFactory *GetPluginFactoryEntryPoint()
+ {
+ #if _DEBUG
+@@ -263,7 +284,7 @@
+ 
+     LOGDETAIL("created factory for vendor '{}'", factoryvendor);
+ 
+-    gPluginFactory = new Steinberg::CPluginFactory(factoryInfo);
++    gPluginFactory = new Utf8PluginFactory(factoryInfo);
+     // resize the classInfo vector
+     gCreationContexts.clear();
+     gCreationContexts.reserve(gClapLibrary.plugins.size());

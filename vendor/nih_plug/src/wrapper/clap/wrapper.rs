@@ -22,6 +22,10 @@ use clap_sys::ext::audio_ports::{
 use clap_sys::ext::audio_ports_config::{
     clap_audio_ports_config, clap_plugin_audio_ports_config, CLAP_EXT_AUDIO_PORTS_CONFIG,
 };
+use clap_sys::ext::configurable_audio_ports::{
+    clap_audio_port_configuration_request, clap_plugin_configurable_audio_ports,
+    CLAP_EXT_CONFIGURABLE_AUDIO_PORTS, CLAP_EXT_CONFIGURABLE_AUDIO_PORTS_COMPAT,
+};
 use clap_sys::ext::gui::{
     clap_gui_resize_hints, clap_host_gui, clap_plugin_gui, clap_window, CLAP_EXT_GUI,
     CLAP_WINDOW_API_COCOA, CLAP_WINDOW_API_WIN32, CLAP_WINDOW_API_X11,
@@ -172,6 +176,7 @@ pub struct Wrapper<P: ClapPlugin> {
     host_callback: ClapPtr<clap_host>,
 
     clap_plugin_audio_ports_config: clap_plugin_audio_ports_config,
+    clap_plugin_configurable_audio_ports: clap_plugin_configurable_audio_ports,
 
     // The main `clap_plugin` vtable. A pointer to this `Wrapper<P>` instance is stored in the
     // `plugin_data` field. This pointer is set after creating the `Arc<Wrapper<P>>`.
@@ -420,6 +425,15 @@ impl<P: ClapPlugin> MainThreadExecutor<Task<P>> for Wrapper<P> {
     }
 }
 
+/// El valor que ve el host: 0-1, o el escalón exacto en los parámetros por pasos. Sin redondear, 3/9 en `f32` por 9 da
+/// 2,9999998 y clap-wrapper (que trunca) enseña el escalón anterior.
+pub(crate) fn to_clap_plain(normalized: f64, step_count: Option<usize>) -> f64 {
+    match step_count {
+        Some(steps) => (normalized * steps as f64).round(),
+        None => normalized,
+    }
+}
+
 impl<P: ClapPlugin> Wrapper<P> {
     /// # Safety
     ///
@@ -588,6 +602,11 @@ impl<P: ClapPlugin> Wrapper<P> {
                 count: Some(Self::ext_audio_ports_config_count),
                 get: Some(Self::ext_audio_ports_config_get),
                 select: Some(Self::ext_audio_ports_config_select),
+            },
+
+            clap_plugin_configurable_audio_ports: clap_plugin_configurable_audio_ports {
+                can_apply_configuration: Some(Self::ext_configurable_audio_ports_can_apply),
+                apply_configuration: Some(Self::ext_configurable_audio_ports_apply),
             },
 
             clap_plugin_audio_ports: clap_plugin_audio_ports {
@@ -2334,6 +2353,10 @@ impl<P: ClapPlugin> Wrapper<P> {
 
         if id == CLAP_EXT_AUDIO_PORTS_CONFIG {
             &wrapper.clap_plugin_audio_ports_config as *const _ as *const c_void
+        } else if id == CLAP_EXT_CONFIGURABLE_AUDIO_PORTS
+            || id == CLAP_EXT_CONFIGURABLE_AUDIO_PORTS_COMPAT
+        {
+            &wrapper.clap_plugin_configurable_audio_ports as *const _ as *const c_void
         } else if id == CLAP_EXT_AUDIO_PORTS {
             &wrapper.clap_plugin_audio_ports as *const _ as *const c_void
         } else if id == CLAP_EXT_GUI && wrapper.editor.borrow().is_some() {
@@ -2460,6 +2483,60 @@ impl<P: ClapPlugin> Wrapper<P> {
 
                 false
             }
+        }
+    }
+
+    /// El primero de `AUDIO_IO_LAYOUTS` cuyos puertos tienen los canales pedidos. clap-wrapper solo cambia de
+    /// disposición (p. ej. a mono en el VST3) con esta extensión, no con `audio-ports-config`.
+    unsafe fn layout_for_requests(
+        requests: *const clap_audio_port_configuration_request,
+        request_count: u32,
+    ) -> Option<&'static AudioIOLayout> {
+        if requests.is_null() {
+            return None;
+        }
+        let requests = std::slice::from_raw_parts(requests, request_count as usize);
+
+        P::AUDIO_IO_LAYOUTS.iter().find(|layout| {
+            requests.iter().all(|request| {
+                let (main, aux) = if request.is_input {
+                    (layout.main_input_channels, layout.aux_input_ports)
+                } else {
+                    (layout.main_output_channels, layout.aux_output_ports)
+                };
+                let channels = main
+                    .iter()
+                    .chain(aux.iter())
+                    .nth(request.port_index as usize);
+
+                channels.is_some_and(|c| c.get() == request.channel_count)
+            })
+        })
+    }
+
+    unsafe extern "C" fn ext_configurable_audio_ports_can_apply(
+        _plugin: *const clap_plugin,
+        requests: *const clap_audio_port_configuration_request,
+        request_count: u32,
+    ) -> bool {
+        Self::layout_for_requests(requests, request_count).is_some()
+    }
+
+    unsafe extern "C" fn ext_configurable_audio_ports_apply(
+        plugin: *const clap_plugin,
+        requests: *const clap_audio_port_configuration_request,
+        request_count: u32,
+    ) -> bool {
+        check_null_ptr!(false, plugin, (*plugin).plugin_data);
+        let wrapper = &*((*plugin).plugin_data as *const Self);
+
+        match Self::layout_for_requests(requests, request_count) {
+            Some(audio_io_layout) => {
+                wrapper.current_audio_io_layout.store(*audio_io_layout);
+
+                true
+            }
+            None => false,
         }
     }
 
@@ -2965,7 +3042,7 @@ impl<P: ClapPlugin> Wrapper<P> {
         // range option
         // TODO: This should probably be encapsulated in some way so we don't forget about this in one place
         param_info.max_value = step_count.unwrap_or(1) as f64;
-        param_info.default_value = default_value as f64 * step_count.unwrap_or(1) as f64;
+        param_info.default_value = to_clap_plain(default_value as f64, step_count);
 
         true
     }
@@ -2980,8 +3057,7 @@ impl<P: ClapPlugin> Wrapper<P> {
 
         match wrapper.param_by_hash.get(&param_id) {
             Some(param_ptr) => {
-                *value = param_ptr.modulated_normalized_value() as f64
-                    * param_ptr.step_count().unwrap_or(1) as f64;
+                *value = to_clap_plain(param_ptr.modulated_normalized_value() as f64, param_ptr.step_count());
 
                 true
             }
@@ -3038,7 +3114,7 @@ impl<P: ClapPlugin> Wrapper<P> {
                     Some(v) => v as f64,
                     None => return false,
                 };
-                *value = normalized_value * param_ptr.step_count().unwrap_or(1) as f64;
+                *value = to_clap_plain(normalized_value, param_ptr.step_count());
 
                 true
             }
@@ -3115,6 +3191,35 @@ impl<P: ClapPlugin> Wrapper<P> {
         true
     }
 
+    /// Estado del VST3 de nih-plug: el JSON hasta el final del stream. `start` es lo que ya se ha leído.
+    unsafe fn load_unprefixed_state(&self, stream: &clap_istream, start: &[u8]) -> bool {
+        const MAX: usize = 64 * 1024 * 1024;
+        let Some(read) = stream.read else { return false };
+        let mut json = start.to_vec();
+        let mut chunk = [0u8; 4096];
+        loop {
+            match read(stream, chunk.as_mut_ptr() as *mut c_void, chunk.len() as u64) {
+                0 => break,
+                n if n > 0 && json.len() + n as usize <= MAX => {
+                    json.extend_from_slice(&chunk[..n as usize])
+                }
+                _ => return false,
+            }
+        }
+        match state::deserialize_json(&json) {
+            Some(mut state) => {
+                let success = self.set_state_inner(&mut state);
+                if success {
+                    if let Some(host_params) = &*self.host_params.borrow() {
+                        unsafe_clap_call! { host_params=>rescan(&*self.host_callback, CLAP_PARAM_RESCAN_VALUES) };
+                    }
+                }
+                success
+            }
+            None => false,
+        }
+    }
+
     unsafe extern "C" fn ext_state_save(
         plugin: *const clap_plugin,
         stream: *const clap_ostream,
@@ -3172,6 +3277,11 @@ impl<P: ClapPlugin> Wrapper<P> {
             return false;
         }
         let length = u64::from_le_bytes(length_bytes);
+        // El VST3 de nih-plug guardaba el JSON tal cual, sin la longitud delante. Ahora el VST3 sale de este CLAP con
+        // clap-wrapper, así que esos proyectos llegan aquí: se reconocen porque la «longitud» es el principio del JSON.
+        if length_bytes.starts_with(b"{\"") {
+            return wrapper.load_unprefixed_state(&*stream, &length_bytes);
+        }
         // Codec Crusher: un estado corrupto traía una longitud absurda y la reserva abortaba el
         // proceso (clap-validator `state-invalid-random`). El estado real ocupa unos KB.
         if length > 64 * 1024 * 1024 {

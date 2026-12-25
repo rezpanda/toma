@@ -1,6 +1,7 @@
 #[macro_use]
 mod util;
 
+pub mod as_vst3;
 mod context;
 mod descriptor;
 pub mod features;
@@ -27,6 +28,7 @@ macro_rules! nih_export_clap {
             use $crate::prelude::nih_debug_assert_eq;
             use $crate::wrapper::setup_logger;
             use $crate::wrapper::clap::{PluginDescriptor, Wrapper};
+            use $crate::wrapper::clap::as_vst3::{CLAP_PLUGIN_FACTORY_INFO_VST3, InfoAsVst3, clap_plugin_factory_as_vst3, clap_plugin_info_as_vst3};
             use $crate::wrapper::clap::{CLAP_PLUGIN_FACTORY_ID, clap_host, clap_plugin, clap_plugin_descriptor, clap_plugin_factory};
             use ::std::collections::HashSet;
             use ::std::ffi::{CStr, c_void};
@@ -64,6 +66,26 @@ macro_rules! nih_export_clap {
 
                     descriptors
                 })
+            }
+
+            static AS_VST3: OnceLock<[Option<InfoAsVst3>; PLUGIN_COUNT]> = OnceLock::new();
+
+            static CLAP_FACTORY_AS_VST3: clap_plugin_factory_as_vst3 = clap_plugin_factory_as_vst3 {
+                vendor: ::std::ptr::null(),
+                vendor_url: ::std::ptr::null(),
+                email_contact: ::std::ptr::null(),
+                get_vst3_info: Some(get_vst3_info),
+            };
+
+            unsafe extern "C" fn get_vst3_info(
+                _factory: *const clap_plugin_factory_as_vst3,
+                index: u32,
+            ) -> *const clap_plugin_info_as_vst3 {
+                let infos = AS_VST3.get_or_init(|| [$(InfoAsVst3::for_plugin::<$plugin_ty>()),+]);
+                match infos.get(index as usize) {
+                    Some(Some(info)) => info.as_ptr(),
+                    _ => ::std::ptr::null(),
+                }
             }
 
             unsafe extern "C" fn get_plugin_count(_factory: *const clap_plugin_factory) -> u32 {
@@ -123,6 +145,8 @@ macro_rules! nih_export_clap {
             pub extern "C" fn get_factory(factory_id: *const c_char) -> *const c_void {
                 if !factory_id.is_null() && unsafe { CStr::from_ptr(factory_id) } == CLAP_PLUGIN_FACTORY_ID {
                     &CLAP_PLUGIN_FACTORY as *const _ as *const c_void
+                } else if !factory_id.is_null() && unsafe { CStr::from_ptr(factory_id) } == CLAP_PLUGIN_FACTORY_INFO_VST3 {
+                    &CLAP_FACTORY_AS_VST3 as *const _ as *const c_void
                 } else {
                     ::std::ptr::null()
                 }

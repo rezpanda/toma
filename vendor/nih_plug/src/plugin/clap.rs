@@ -17,6 +17,10 @@ pub trait ClapPlugin: Plugin {
     /// browser.
     const CLAP_FEATURES: &'static [ClapFeature];
 
+    /// Identidad del VST3 que clap-wrapper genera a partir de este CLAP. Sin esto, clap-wrapper deriva la clase VST3
+    /// del id de CLAP y los proyectos guardados con otro VST3 no encuentran el plugin.
+    const CLAP_AS_VST3: Option<ClapAsVst3> = None;
+
     /// If set, this informs the host about the plugin's capabilities for polyphonic modulation.
     const CLAP_POLY_MODULATION_CONFIG: Option<PolyModulationConfig> = None;
 
@@ -37,4 +41,13 @@ pub struct PolyModulationConfig {
     /// different voice IDs. Bitwig Studio, for instance, can use this to do voice stacking. After
     /// enabling this, you should always prioritize using voice IDs to map note events to voices.
     pub supports_overlapping_voices: bool,
+}
+
+/// Lo que clap-wrapper necesita para que el VST3 generado conserve la identidad de uno ya publicado.
+#[derive(Clone, Copy)]
+pub struct ClapAsVst3 {
+    /// La clase VST3, con los bytes en el mismo orden que `Vst3Plugin::VST3_CLASS_ID`.
+    pub class_id: [u8; 16],
+    /// Subcategorías VST3 separadas por `|`.
+    pub subcategories: &'static std::ffi::CStr,
 }

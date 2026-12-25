@@ -6,9 +6,6 @@
 //! - Al exportar (offline), si el kit aún se está construyendo, se espera: un render no puede salir a medias.
 //! - La latencia declarada son los 3 ms que los samples llevan antes del ataque.
 
-// `nih_export_vst3!` (vst3_com) deja un punto y coma en una macro: aviso de la dependencia.
-#![allow(semicolon_in_expressions_from_non_local_macros)]
-
 pub mod editor;
 pub mod loader;
 pub mod panel;
@@ -159,15 +156,11 @@ impl ClapPlugin for TomaPlugin {
     const CLAP_MANUAL_URL: Option<&'static str> = Some(Self::URL);
     const CLAP_SUPPORT_URL: Option<&'static str> = None;
     const CLAP_FEATURES: &'static [ClapFeature] = &[ClapFeature::Instrument, ClapFeature::Sampler, ClapFeature::Drum, ClapFeature::Stereo];
-}
-
-impl Vst3Plugin for TomaPlugin {
-    const VST3_CLASS_ID: [u8; 16] = *b"AutoSampleRzpd01";
-    const VST3_SUBCATEGORIES: &'static [Vst3SubCategory] = &[Vst3SubCategory::Instrument, Vst3SubCategory::Drum, Vst3SubCategory::Sampler, Vst3SubCategory::Stereo];
+    // el VST3 lo hace clap-wrapper a partir del CLAP: misma clase y subcategorías que el de nih-plug
+    const CLAP_AS_VST3: Option<ClapAsVst3> = Some(ClapAsVst3 { class_id: *b"AutoSampleRzpd01", subcategories: c"Instrument|Drum|Sampler|Stereo" });
 }
 
 nih_export_clap!(TomaPlugin);
-nih_export_vst3!(TomaPlugin);
 
 /// Pico de salida (dBFS), para la ventana.
 pub fn output_peak_db(s: &Shared) -> f32 {

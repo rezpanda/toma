@@ -1,0 +1,13 @@
+Textos de licencia que los crates no traen dentro del paquete de crates.io. Los usa tools/licencias.sh.
+Bajados el 2026-12-25 de raw.githubusercontent.com, sin cambios salvo donde se dice.
+
+egui.txt        emilk/egui, commit 1669e52 (0.31.1), LICENSE-MIT: ecolor, egui, egui_glow, emath, epaint, epaint_default_fonts
+profiling.txt   aclysma/profiling, commit 8271551 (1.0.18), LICENSE-MIT
+malloc_buf.txt  SSheldon/malloc_buf, rama master, LICENSE
+MPL-2.0.txt     pdeljanov/Symphonia, commit 6d533f2 (0.5.5), LICENSE
+objc2.txt       madsmtm/objc2, tres textos seguidos: LICENSE.txt (commit 5237cbf, 0.5.3), LICENSE-MIT.txt (rama main) y
+                LICENSE.md (commit d7d2fa2, 0.6.5). Los commits de 0.6.x aún no traían el texto MIT, solo el LICENSE.md.
+ssheldon.txt    block y dispatch: sus repositorios declaran MIT en Cargo.toml, con Steven Sheldon de autor, pero no publican
+                el texto. Es el de rust-objc, del mismo autor.
+anymap3.txt     el crate declara MIT y pone su copyright (COPYING), pero del texto MIT solo da el enlace: es el texto estándar con
+                ese copyright.

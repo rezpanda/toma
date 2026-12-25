@@ -9,23 +9,23 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH=/opt/homebrew/opt/rustup/bin:$PATH
 
-# .clap y .vst3 universales y el AU (.component) a partir del .clap.
-tools/build_au.sh
+# El CLAP y el VST3 universales (VST3_HECHO=1: los que ya hay en target/bundled/). El AU no se construye aquí: se coge el de
+# target/bundled/, y tiene que llevar dentro ese mismo CLAP.
+[[ -n "${VST3_HECHO:-}" ]] || tools/build_vst3.sh
+if [[ ! -d "target/bundled/Toma.component" ]]; then
+  echo "falta el AU (target/bundled/Toma.component): constrúyelo con «CLAP_HECHO=1 tools/build_au.sh» y repite con VST3_HECHO=1" >&2
+  exit 1
+fi
 
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 name="Toma-$version-macOS"
 out="dist/$name"
 
-for bin in "target/bundled/Toma.vst3/Contents/MacOS/Toma" \
-           "target/bundled/Toma.clap/Contents/MacOS/Toma" \
-           "target/bundled/Toma.component/Contents/MacOS/Toma" \
-           "target/bundled/Toma.component/Contents/PlugIns/Toma.clap/Contents/MacOS/Toma"; do
-  lipo -info "$bin" | grep -q "x86_64" && lipo -info "$bin" | grep -q "arm64" \
-    || { echo "no es universal: $(lipo -info "$bin")" >&2; exit 1; }
-done
+tools/comprueba_bundles.sh "target/bundled/Toma.vst3" "target/bundled/Toma.component" "target/bundled/Toma.clap"
 
 rm -rf "$out" "dist/$name.zip"
 mkdir -p "$out"
+tools/licencias.sh "$out/LICENCIAS.txt"
 for b in Toma.vst3 Toma.component Toma.clap; do
   cp -R "target/bundled/$b" "$out/"
   codesign --force --deep --sign - "$out/$b"
@@ -123,6 +123,9 @@ INSTALAR A MANO (alternativa)
 
 DESINSTALAR
   Doble clic en "Desinstalar.command".
+
+LICENCIAS
+  LICENCIAS.txt: el software y las letras de otros que lleva Toma, con sus licencias.
 EOF2
 
 ditto -c -k --norsrc --noextattr --noacl --keepParent "$out" "dist/$name.zip"
