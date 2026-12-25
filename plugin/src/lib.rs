@@ -6,6 +6,8 @@
 //! - Al exportar (offline), si el kit aún se está construyendo, se espera: un render no puede salir a medias.
 //! - La latencia declarada son los 3 ms que los samples llevan antes del ataque.
 
+#[cfg(all(test, not(debug_assertions)))]
+mod audio_test;
 pub mod editor;
 pub mod loader;
 pub mod panel;

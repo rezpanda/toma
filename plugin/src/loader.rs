@@ -30,8 +30,17 @@ pub enum Export {
     Failed(String),
 }
 
-/// Un kit que entra o sale del audio.
-type Handoff = Mutex<Option<Option<Arc<Kit>>>>;
+/// Lo que entra en el audio o sale de él. El audio solo hace `try_lock`: si está ocupado, lo deja para el bloque siguiente.
+struct Handoff<T>(Mutex<Option<T>>);
+
+impl<T> Default for Handoff<T> {
+    /// En macOS el `Mutex` de Rust reserva memoria la primera vez que se bloquea: se estrena aquí para que no sea en el audio.
+    fn default() -> Self {
+        let m = Mutex::new(None);
+        drop(lock(&m));
+        Handoff(m)
+    }
+}
 
 #[derive(Default)]
 pub struct Loader {
@@ -39,9 +48,9 @@ pub struct Loader {
     /// El kit de ahora, para la ventana.
     kit: Mutex<Option<Arc<Kit>>>,
     /// El que el audio aún no ha cogido.
-    to_audio: Handoff,
+    to_audio: Handoff<Option<Arc<Kit>>>,
     /// El que el audio ha soltado: se libera fuera de él.
-    spent: Mutex<Option<Arc<Kit>>>,
+    spent: Handoff<Arc<Kit>>,
     loading: AtomicBool,
     /// Carpetas elegidas que aún se están mirando.
     opening: AtomicU32,
@@ -128,7 +137,7 @@ impl Loader {
                     }
                     *lock(&self.error) = None;
                     *lock(&self.kit) = new.clone();
-                    *lock(&self.to_audio) = Some(new);
+                    *lock(&self.to_audio.0) = Some(new);
                 }
                 // el kit de antes se queda: se sigue pudiendo tocar mientras se arregla
                 Err(e) => *lock(&self.error) = Some(e),
@@ -166,11 +175,11 @@ impl Loader {
 
     /// El kit nuevo, si lo hay y nadie lo está tocando.
     pub fn take_for_audio(&self) -> Option<Option<Arc<Kit>>> {
-        self.to_audio.try_lock().ok()?.take()
+        self.to_audio.0.try_lock().ok()?.take()
     }
     /// Deja un kit viejo para que lo libere otro hilo. Lo devuelve si el sitio está ocupado.
     pub fn give_back(&self, kit: Arc<Kit>) -> Option<Arc<Kit>> {
-        match self.spent.try_lock() {
+        match self.spent.0.try_lock() {
             Ok(mut s) if s.is_none() => {
                 *s = Some(kit);
                 None
@@ -181,10 +190,10 @@ impl Loader {
     /// Vuelve a pasar el kit al audio (el host ha creado el motor de nuevo).
     pub fn resend(&self) {
         let kit = self.kit();
-        *lock(&self.to_audio) = Some(kit);
+        *lock(&self.to_audio.0) = Some(kit);
     }
     pub fn clean(&self) {
-        let old = lock(&self.spent).take();
+        let old = lock(&self.spent.0).take();
         drop(old);
     }
 
