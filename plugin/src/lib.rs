@@ -1,4 +1,4 @@
-//! Toma (crates `auto-sample*`) como plugin: un instrumento VST3 y CLAP con nih-plug; el AU sale del CLAP con clap-wrapper.
+//! Toma (crates `auto-sample*`) como plugin: un instrumento CLAP con nih-plug; el VST3 y el AU salen de él con clap-wrapper.
 //! Los ids que guardan los proyectos (CLAP, clase VST3, códigos AU, ids de parámetros) no cambian nunca.
 //!
 //! - El motor es `Engine`, de la librería. El bloque se parte en cada nota: los golpes caen en su muestra.

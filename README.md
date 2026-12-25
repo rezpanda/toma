@@ -37,8 +37,10 @@ Live y la terminal.
 5. **Crear Drum Rack** deja el mismo kit, con tus notas, micros y macros, en la User Library de Live.
 
 ```sh
-tools/install_plugin.sh && tools/build_au.sh --install   # compilar e instalar (Rust y CMake)
-tools/package_plugin.sh                                  # zip con instalador para otro Mac
+tools/trae_sdk.sh                         # una vez: clap-wrapper y los SDK de VST3, CLAP y AU
+tools/install_plugin.sh                   # compilar e instalar el VST3 y el CLAP (Rust y CMake)
+CLAP_HECHO=1 tools/build_au.sh --install  # el AU, a partir de ese mismo CLAP
+VST3_HECHO=1 tools/package_plugin.sh      # zip con instalador para otro Mac
 ```
 
 ### Desde Live (device de Max for Live)
