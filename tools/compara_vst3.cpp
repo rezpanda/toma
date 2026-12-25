@@ -141,7 +141,10 @@ int main(int c, char** v) {
   if (part == "ficha") {
     printf("identidad\n");
     printf("   antiguo %s «%s» %s %s\n   nuevo   %s «%s» %s %s\n", o.info.ID().toString().c_str(), o.info.name().c_str(), o.info.subCategoriesString().c_str(), o.info.vendor().c_str(), n.info.ID().toString().c_str(), n.info.name().c_str(), n.info.subCategoriesString().c_str(), n.info.vendor().c_str());
-    check(o.info.ID() == n.info.ID(), "misma clase VST3"); check(o.info.name() == n.info.name() && o.info.vendor() == n.info.vendor(), "mismo nombre y fabricante"); check(o.info.subCategoriesString() == n.info.subCategoriesString(), "mismas subcategorías");
+    check(o.info.ID() == n.info.ID(), "misma clase VST3"); check(o.info.name() == n.info.name(), "mismo nombre");
+    // la marca visible cambió el 2026-12-25; los proyectos buscan el plugin por la clase, no por el fabricante
+    check(o.info.vendor() == n.info.vendor() || (o.info.vendor() == "rezpanda" && n.info.vendor() == "La Noche Audio"), "mismo fabricante, o de rezpanda a La Noche Audio");
+    check(o.info.subCategoriesString() == n.info.subCategoriesString(), "mismas subcategorías");
     printf("   versión: %s / %s\n", o.info.version().c_str(), n.info.version().c_str());
     auto bo = buses(o), bn = buses(n); printf("buses\n%s", bo.c_str()); if (bo != bn) printf("  nuevo:\n%s", bn.c_str()); check(bo == bn, "mismos buses de audio y de eventos");
     // disposiciones que se le pueden pedir: sin entradas y la salida en mono, estéreo o cuatro canales

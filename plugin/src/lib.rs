@@ -72,7 +72,7 @@ impl TomaPlugin {
 
 impl Plugin for TomaPlugin {
     const NAME: &'static str = "Toma";
-    const VENDOR: &'static str = "rezpanda";
+    const VENDOR: &'static str = "La Noche Audio";
     const URL: &'static str = "https://github.com/rezpanda/auto-sample";
     const EMAIL: &'static str = "";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");

@@ -1386,7 +1386,7 @@ fn about_box(ui: &mut Ui, st: &mut UiState) {
         hline(&p, x0, x1, y + 12.0, th().rule);
         y += 26.0;
     }
-    label(&p, pos2(x0, r.bottom() - 32.0), Align2::LEFT_CENTER, "© 2026 rezpanda", TXT, th().soft);
+    label(&p, pos2(x0, r.bottom() - 32.0), Align2::LEFT_CENTER, "© 2026 La Noche Audio", TXT, th().soft);
     let ok = Rect::from_min_size(pos2(x1 - 84.0, r.bottom() - 44.0), vec2(84.0, 24.0));
     shut |= button(ui, "about-ok", ok, "Aceptar").clicked();
     if shut {

@@ -54,7 +54,7 @@ install_one CLAP Toma.clap
 killall -9 AudioComponentRegistrar 2>/dev/null || true
 echo
 echo "Listo. Cierra y vuelve a abrir el DAW."
-echo "En Logic está en Instrumento > rezpanda > Toma."
+echo "En Logic está en Instrumento > La Noche Audio > Toma."
 echo
 INSTALL
 chmod +x "$out/Instalar.command"
@@ -89,7 +89,7 @@ INSTALAR
        - Abre Terminal, escribe "bash " (con espacio), arrastra Instalar.command
          a la ventana y pulsa Intro.
   3. Cierra y vuelve a abrir el DAW. En Ableton: Ajustes > Plug-Ins > Volver a escanear.
-     En Logic está en Instrumento > rezpanda > Toma; si no sale, abre Logic Pro >
+     En Logic está en Instrumento > La Noche Audio > Toma; si no sale, abre Logic Pro >
      Ajustes > Plug-in Manager, busca Toma y pulsa "Restablecer y volver a analizar la selección".
 
 USARLO

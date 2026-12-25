@@ -11,6 +11,7 @@ en el sitio. También crea el mismo kit como Drum Rack de Ableton Live 12.
 
 Nombre visible: **Toma**, con «sampler de batería» al lado (confirmado por el usuario). Los ids son neutros y no cambian aunque cambie
 el nombre: crates `auto-sample*`, CLAP `com.rezpanda.auto-sample`, VST3 `AutoSampleRzpd01`, AU `aumu AtSm Rzpd`.
+Marca visible: **La Noche Audio** desde el 2026-12-25 (antes, rezpanda); no toca los ids ni los códigos.
 
 ## Para quién
 
