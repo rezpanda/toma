@@ -1,0 +1,22 @@
+[package]
+name = "auto-sample"
+version.workspace = true
+edition.workspace = true
+description = "Toma: instrumento VST3/CLAP (AU con clap-wrapper) alrededor de auto-sample-core"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+auto-sample-core = { path = "../core" }
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683", features = ["assert_process_allocs"] }
+nih_plug_egui = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683" }
+dispatch = "0.2"
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "block2", "NSApplication", "NSOpenPanel", "NSPanel", "NSResponder", "NSSavePanel", "NSWindow"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSEnumerator", "NSString", "NSURL"] }
+
+[dev-dependencies]
+auto-sample-harness = { path = "../harness" }
+png = "0.17"

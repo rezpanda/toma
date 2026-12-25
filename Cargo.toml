@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = ["core", "harness", "plugin", "xtask"]
+# Copias de nih_plug, nih_plug_egui y egui-baseview con arreglos (ver vendor/README.md), traídas de clipper (Cota).
+exclude = ["vendor/nih_plug", "vendor/nih_plug_egui", "vendor/egui-baseview"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[profile.release]
+debug = false
+
+[patch."https://github.com/robbert-vdh/nih-plug.git"]
+nih_plug = { path = "vendor/nih_plug" }
+nih_plug_egui = { path = "vendor/nih_plug_egui" }
+
+[patch."https://github.com/BillyDM/egui-baseview.git"]
+egui-baseview = { path = "vendor/egui-baseview" }

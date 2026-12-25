@@ -1,0 +1,109 @@
+/* Regla + Fundido, para web. Los valores salen de Toma; las reglas de uso, en ESTILO.md. */
+
+/* Color: para dar otro color a la app se cambian estos valores y nada más. Siempre en hex: grano.js los lee. */
+:root {
+  color-scheme: light;
+  --base: #d9a02b;   /* fondo */
+  --ink: #17110a;    /* texto, contornos, lo elegido */
+  --soft: #4c3505;   /* rótulos, valores de fábrica */
+  --rule: #a4761a;   /* reglas finas y lo desactivado; nunca texto que haya que leer */
+  --grid: #cb9322;   /* rejilla de las gráficas */
+  --popup: #f0c767;  /* fondo de lo que tapa: diálogos, listas, ayudas */
+  --out: #17110a;    /* dato principal, con grano */
+  --gone: #a4761a;   /* dato secundario o descartado, con grano */
+  --live: #ffffff;   /* lo que está activo ahora mismo, y nada más */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    color-scheme: dark;
+    --base: #060606; --ink: #f2f2f2; --soft: #a3a3a3; --rule: #4c4c4c; --grid: #1c1c1c;
+    --popup: #141414; --out: #f2f2f2; --gone: #555555; --live: #f0b028;
+  }
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --base: #060606; --ink: #f2f2f2; --soft: #a3a3a3; --rule: #4c4c4c; --grid: #1c1c1c;
+  --popup: #141414; --out: #f2f2f2; --gone: #555555; --live: #f0b028;
+}
+/* Variante neutra clara: <html data-color="claro"> */
+:root[data-color=claro]:not([data-theme=dark]) {
+  color-scheme: light;
+  --base: #f6f6f6; --ink: #111111; --soft: #5e5e5e; --rule: #a6a6a6; --grid: #e4e4e4;
+  --popup: #ffffff; --out: #1c1c1c; --gone: #b4b4b4; --live: #d98a00;
+}
+
+:root {
+  --serif: Newsreader, Georgia, serif;
+  --sans: "Schibsted Grotesk", system-ui, sans-serif;
+  --txt: 15px; --small: 13px; --title: 21px; --name: 30px; --big: 48px;
+  --m: 16px;         /* margen de la ventana */
+  --gap: 32px;       /* entre columnas */
+  --row: 32px;       /* alto de fila */
+}
+@media (pointer: coarse) { :root { --row: 44px; } }
+
+* { box-sizing: border-box; min-width: 0; border-radius: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--base); color: var(--ink); font: 400 var(--txt)/1.4 var(--sans); }
+h1, h2, p, ul { margin: 0; padding: 0; font-weight: 400; }
+h1 { font: 400 var(--name)/1 var(--serif); }
+h2 { font: 400 var(--title)/1.15 var(--serif); }
+ul { list-style: none; }
+.soft { color: var(--soft); }
+.small { font-size: var(--small); }
+.num { font-variant-numeric: tabular-nums; }
+.big { font: 400 var(--big)/1 var(--serif); }
+::selection { background: var(--ink); color: var(--base); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Sección: una regla a plena tinta, el título con remate y el contenido. Nunca una tarjeta. */
+.sec { border-top: 1px solid var(--ink); padding-top: 8px; }
+.sec > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin-bottom: 12px; }
+
+/* Botón: contorno que se invierte al pulsar o mientras está abierto lo que abre. */
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.btn { border: 1px solid var(--ink); min-height: var(--row); padding: 0 16px; font-weight: 600; }
+.btn:active, .btn[aria-pressed=true], .btn[aria-expanded=true] { background: var(--ink); color: var(--base); }
+.btn:disabled { border-color: var(--rule); color: var(--soft); cursor: default; background: none; }
+.btn.icon { width: var(--row); padding: 0; }
+
+/* Pestañas: la elegida, a plena tinta y con una raya de 2 px sobre la regla. */
+.tabs { display: flex; border-bottom: 1px solid var(--rule); }
+.tabs button { flex: 1; padding: 0 16px; min-height: var(--row); color: var(--soft); }
+.tabs button span { display: inline-block; line-height: calc(var(--row) - 2px); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button:hover, .tabs [aria-pressed=true] { color: var(--ink); }
+.tabs [aria-pressed=true] span { border-color: var(--ink); }
+
+/* Lista: filas separadas por reglas; la elegida, invertida. */
+.list button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: var(--row); padding: 0 8px; text-align: left; border-bottom: 1px solid var(--rule); }
+.list button > :nth-last-child(2) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list [aria-pressed=true] { background: var(--ink); color: var(--base); }
+.list [aria-pressed=true] .soft { color: inherit; }
+.live { background: var(--live); color: #111; align-self: stretch; display: flex; align-items: center; padding: 0 8px; margin-right: -8px; }
+
+/* Ajuste: nombre y valor, y debajo una regla con su marca. De fábrica en soft; tocado (.on), en ink. */
+.adj { display: grid; grid-template-columns: 1fr auto; color: var(--soft); margin-bottom: 8px; }
+.adj.on { color: var(--ink); }
+.adj input { grid-column: 1 / -1; width: 100%; height: 20px; margin: 0; appearance: none; background: linear-gradient(var(--ink) 0 0) 0 50% / var(--p, 0%) 2px no-repeat, linear-gradient(var(--rule) 0 0) 0 50% / 100% 1px no-repeat; cursor: ew-resize; }
+.adj input::-webkit-slider-thumb { appearance: none; width: 3px; height: 17px; background: var(--ink); border: 0; }
+.adj input::-moz-range-thumb { width: 3px; height: 17px; background: var(--ink); border: 0; }
+@media (pointer: coarse) { .adj input { height: 44px; } }
+
+/* Campo: la regla de debajo. El error se dice con palabras, en tinta; no hay rojo. */
+.field { display: block; color: var(--soft); font-size: var(--small); }
+.field input { display: block; width: 100%; min-height: var(--row); font: 400 16px var(--sans); color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--ink); padding: 0; }
+.field input[aria-invalid=true] { border-bottom-width: 2px; }
+.err { color: var(--ink); font-size: var(--small); min-height: 1.4em; }
+
+/* Lo que tapa: fondo propio y contorno de 1 px; el velo es el color del fondo, no negro. */
+dialog { background: var(--popup); color: var(--ink); border: 1px solid var(--ink); padding: 24px; width: min(440px, calc(100% - 32px)); }
+dialog::backdrop { background: var(--base); opacity: .75; }
+
+/* Carga: se rellena una regla y el texto dice en qué anda. */
+.load { height: 2px; background: linear-gradient(var(--ink) 0 0) 0 0 / var(--p, 0%) 2px no-repeat, linear-gradient(var(--rule) 0 0) 0 0 / 100% 1px no-repeat; }
+
+/* Fundido: para un bloque suelto (--grano lo pone grano.js). Si son muchas barras, la función barras(). */
+.fundido { background: var(--out); mask: var(--grano) 0 100% / 128px 256px, linear-gradient(#000, rgb(0 0 0 / .74) 16.7%, rgb(0 0 0 / .57) 33.3%, rgb(0 0 0 / .43) 50%, rgb(0 0 0 / .31) 66.7%, rgb(0 0 0 / .19) 83.3%, rgb(0 0 0 / .08)); mask-composite: intersect; }
+
+canvas { display: block; width: 100%; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

@@ -1,0 +1,438 @@
+{
+  "version": 1,
+  "crate": "auto-sample",
+  "ejemplo": "render_ui",
+  "idioma": "es",
+  "ventana": {
+    "ancho": 900,
+    "alto": 618
+  },
+  "zooms": [
+    100,
+    200
+  ],
+  "clave_zoom": "zoom",
+  "frame_ms_max": 1.0,
+  "matriz_por_defecto": "rapida",
+  "matrices": {
+    "rapida": [
+      {
+        "nombre": "ocre",
+        "claves": []
+      },
+      {
+        "nombre": "claro",
+        "claves": [
+          "tema=1",
+          "pad=2",
+          "golpe=4"
+        ]
+      },
+      {
+        "nombre": "oscuro",
+        "claves": [
+          "tema=2",
+          "pad=2"
+        ]
+      },
+      {
+        "nombre": "real",
+        "claves": [
+          "toma=sessions/drum_yy/pre_samples",
+          "pad=2"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "vacio",
+        "claves": [
+          "vacio=1"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "deteccion",
+        "claves": [
+          "detect=1"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "tocar",
+        "claves": [
+          "vista=1"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "tocar-real",
+        "claves": [
+          "vista=1",
+          "toma=sessions/drum_yy/pre_samples",
+          "tema=2",
+          "distance=0.3",
+          "smash=0.6",
+          "decay=0.7",
+          "tune=-3"
+        ],
+        "zooms": [
+          200
+        ]
+      }
+    ],
+    "completa": [
+      {
+        "nombre": "ocre",
+        "claves": []
+      },
+      {
+        "nombre": "claro",
+        "claves": [
+          "tema=1",
+          "pad=2",
+          "golpe=4"
+        ]
+      },
+      {
+        "nombre": "oscuro",
+        "claves": [
+          "tema=2",
+          "pad=2"
+        ]
+      },
+      {
+        "nombre": "real",
+        "claves": [
+          "toma=sessions/drum_yy/pre_samples",
+          "pad=2"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "vacio",
+        "claves": [
+          "vacio=1"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "deteccion",
+        "claves": [
+          "detect=1"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "golpe-acercado",
+        "claves": [
+          "toma=sessions/drum_yy/pre_samples",
+          "pad=0",
+          "golpe=9",
+          "tramo=20,50",
+          "hover=420,180"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "quitados",
+        "claves": [
+          "pad=2",
+          "quitar=5",
+          "golpe=3"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "ayuda",
+        "claves": [
+          "hover=400,420"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "falta",
+        "claves": [
+          "falta=1"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "cargando",
+        "claves": [
+          "cargando=0.4"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "cargando-primera",
+        "claves": [
+          "vacio=1",
+          "cargando=0.4"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "soltar",
+        "claves": [
+          "soltar=1"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "exportado",
+        "claves": [
+          "exportar=1"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "acerca-de",
+        "claves": [
+          "about=1"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "tamano",
+        "claves": [
+          "zoommenu=1"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "deteccion-oscuro",
+        "claves": [
+          "detect=1",
+          "tema=2"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "muchas",
+        "claves": [
+          "muchas=1",
+          "pad=0"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "tocar",
+        "claves": [
+          "vista=1"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "tocar-real",
+        "claves": [
+          "vista=1",
+          "toma=sessions/drum_yy/pre_samples",
+          "tema=2",
+          "distance=0.3",
+          "smash=0.6",
+          "decay=0.7",
+          "tune=-3"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "tocar-claro",
+        "claves": [
+          "vista=1",
+          "tema=1",
+          "hover=160,180"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "tocar-muchas",
+        "claves": [
+          "vista=1",
+          "muchas=1"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "deteccion-real",
+        "claves": [
+          "toma=sessions/drum_yy/pre_samples",
+          "detect=1",
+          "pad=0"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "deteccion-propia",
+        "claves": [
+          "detect=1",
+          "pad=2",
+          "solo=8"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "detalles",
+        "claves": [
+          "toma=sessions/drum_yy/pre_samples",
+          "detect=1",
+          "detalles=1"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "detalles-muchas",
+        "claves": [
+          "muchas=1",
+          "detect=1",
+          "detalles=1"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "interpola",
+        "claves": [
+          "toma=sessions/drum_yy/pre_samples",
+          "pad=0",
+          "interpola=1",
+          "mano=1"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "ampliada",
+        "claves": [
+          "toma=sessions/drum_yy/pre_samples",
+          "pad=1",
+          "amplia=1"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "ampliada-fuera",
+        "claves": [
+          "toma=sessions/drum_yy/pre_samples",
+          "pad=1",
+          "amplia=1",
+          "fuera=2",
+          "tramo=52,72"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "fuera",
+        "claves": [
+          "toma=sessions/drum_yy/pre_samples",
+          "pad=0",
+          "fuera=10"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "tocar-alterna",
+        "claves": [
+          "toma=sessions/drum_yy/pre_samples",
+          "vista=1",
+          "alterna=1",
+          "notas=36:127"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "a-mano",
+        "claves": [
+          "toma=sessions/drum_yy/pre_samples",
+          "pad=0",
+          "mano=1"
+        ],
+        "zooms": [
+          200
+        ]
+      },
+      {
+        "nombre": "a-mano-hoja",
+        "claves": [
+          "toma=sessions/drum_yy/pre_samples",
+          "pad=0",
+          "detect=1",
+          "mano=1"
+        ],
+        "zooms": [
+          200
+        ]
+      }
+    ]
+  },
+  "comandos": {
+    "tests_ui": "cargo test --release -p auto-sample --test ui -- --nocapture",
+    "tests": "cargo test --release --workspace",
+    "instalar": [
+      "tools/install_plugin.sh",
+      "tools/build_au.sh --install"
+    ],
+    "validar": "tools/validate_plugin.sh"
+  }
+}

@@ -1,0 +1,18 @@
+[package]
+name = "auto-sample-harness"
+version.workspace = true
+edition.workspace = true
+description = "Pruebas de Toma sin DAW: analizar una toma, exportar el Drum Rack y tocar el kit a un WAV"
+
+[[bin]]
+name = "toma"
+path = "src/main.rs"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+auto-sample-core = { path = "../core" }
+
+[dev-dependencies]
+serde_json = "1"
